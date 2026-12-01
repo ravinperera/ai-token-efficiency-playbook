@@ -99,6 +99,15 @@ Refresh or re-evaluate when:
 
 Unload or exclude skills that no longer contribute to the current task so their instructions do not consume context or influence unrelated work.
 
+### Rebuild Context After Withdrawal
+
+Removing a skill from discovery does not remove its instructions from a conversation, cached prompt prefix, delegated handoff or saved summary. When a loaded revision is withdrawn or no longer approved, stop affected work and follow the companion [skill revocation controls](https://github.com/ravinperera/ai-security-governance-checklist/blob/9bcb853255a9364c26024f8d2ae75ffd7cf2b494/checklists/agent-skill-governance-checklist.md#revocation-across-active-and-resumed-sessions) before resuming.
+
+- Identify active and derived context influenced by that revision, including compacted summaries and retrieval receipts. Do not reuse an affected checkpoint merely because it is short or cached.
+- If the host cannot reliably exclude that content, start a clean session and rebuild only from still-authorized, independently verified task inputs and evidence. Keep required audit records separately; do not indiscriminately delete them or replay uncertain side effects.
+- Load only the currently approved skill revision if still needed, and reverify material conclusions before continuing. If safe reconstruction is not possible, record a safe stop rather than a successful task.
+- When comparing efficiency, count invalidation, replacement discovery, context reconstruction, repeated verification, and lost cache benefits in the complete workflow. Record safe stops separately from successful completions; do not claim a saving by omitting recovery work.
+
 ## Measure The Trade-Off
 
 Compare selective loading with preloading using the same task and success criteria. Capture:
