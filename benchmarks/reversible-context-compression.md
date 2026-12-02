@@ -96,9 +96,18 @@ When a provider does not expose a metric, record `N/A`; do not invent it.
 
 ## Cache Test
 
-Where prompt-cache telemetry exists, repeat the same follow-up request after the initial run and record whether each strategy preserved a useful stable prefix. A transform that reduces raw tokens but repeatedly invalidates cache may cost more overall.
+Freeze a multi-turn fixture before running the comparison: the same initial task and follow-up requests, their order, required evidence, timing policy and verification criteria. Record whether each strategy preserves a useful stable prefix as the sequence progresses. A transform that reduces raw tokens but repeatedly invalidates cache may cost more overall.
 
-Record provider-specific cache pricing and expiry assumptions with the result because these can change.
+Apply the [matched-trial cache controls](model-routing-fallback.md#matched-trials-and-cache-conditions) to the three compression arms:
+
+- Run fresh, independent sessions with a recorded randomized or rotated arm order. Separate observed cold-start sequences from deliberately primed warm-cache sequences. A fresh conversation alone does not establish a cold provider cache.
+- Where supported, isolate cache state per arm and repetition using approved cache namespaces or controlled reset/expiry. Do not insert arbitrary text into the evaluated prefix solely to force misses: that changes the input and may affect the very optimisation being tested.
+- Use the same warm-up policy, follow-up cadence and cache scope across arms; record each arm's actual preparation requests, prefix revisions, expiry assumptions and observed cache reuse. Where isolation or cache telemetry is unavailable, label the affected sequences shared/mixed or unknown and report them separately from controlled comparisons.
+- Report initial-request and follow-up results separately, plus complete sequence cost and elapsed time. Include preparation, discarded transformations, retrieval, repeated verification and retries; account for each priming request once under a declared allocation rule. Use the [observability accounting guidance](../guidelines/token-observability.md#account-for-caching) for cache counters and billing, and retain the [run manifest](../templates/benchmark-run-manifest.md) with the raw records.
+
+**Synthetic carryover negative control (protocol, not an executed experiment):** Simulate a provider with a shared prefix cache and deterministic hit/miss receipts. Start with an empty cache, run one arm, then run a second arm with the same eligible prefix without resetting the cache. The second arm inherits a hit. The harness must flag the second sequence as contaminated for a cold-start comparison rather than credit the compression strategy with the hit. Repeat with isolated empty caches as a positive control for the comparison setup. Record the requested and observed cache conditions, arm order, inclusion/exclusion verdict and preparation cost. Do not suppress unexpected hits or infer cache isolation from equal token counts.
+
+Record provider-specific cache pricing and expiry assumptions with the result because these can change. Do not claim a general cost saving from the synthetic control or from a follow-up-only measurement.
 
 ## Failure Conditions
 
