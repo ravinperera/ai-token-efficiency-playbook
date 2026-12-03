@@ -91,6 +91,17 @@ When the ceiling is reached, the valid outcomes are: stop and report the limit, 
 
 Do not hard-code provider prices into durable policy. Pricing, subscription coverage, cache discounts, and quota rules change; record the source and date when they affect a measurement.
 
+### Shared Provider Quota Pools
+
+Treat free-tier and other quota allowances as constraints on actual eligible routes, not as additive capacity for every catalogue entry.
+
+- Identify the provider-enforced quota scope (for example account, organisation, project, credential, model family or shared pool), metric (requests, tokens or credits), window/reset, and source/effective date. A request may consume more than one overlapping quota.
+- Count each confirmed independent pool once. Multiple model names, endpoints or API keys do not establish independent allowances. Do not multiply a pool's capacity by credential count unless the provider confirms independent allocations and the use complies with its terms.
+- Separate advertised allowance, observed remaining quota and task-eligible headroom. Exclude unapproved or incapable routes; account for short-window rate limits, outstanding requests, and stale or missing observations. If scope or headroom is uncertain, use a conservative bound or defer rather than assuming additional capacity.
+- Keep unlike units separate unless a documented conversion applies. Distinguish an estimated usage guard from a hard spending ceiling: free quota exhaustion must not silently enable paid usage. Apply the [companion shared-budget governance controls](https://github.com/ravinperera/ai-security-governance-checklist/blob/487295dd86c802115563105ccde1ab2714b408c3/checklists/model-routing-fallback-governance.md#shared-hard-ceilings-and-outstanding-usage) when a hard ceiling is required.
+
+Synthetic acceptance example (not provider limits or measured capacity): two model aliases and two keys share one project allowance of 100 token units. If 60 units are consumed and 10 are outstanding, at most 30 units remain before other constraints. A proposed 40-unit attempt must not be admitted merely by switching keys or aliases. A separately verified independent pool may supply capacity only if its route is approved and capable. Test both cases using a fake quota ledger and verify that unknown pool identity does not create extra headroom.
+
 ## Governed Fallbacks
 
 Rate limits, quota exhaustion, model unavailability, and transient provider errors need a defined fallback policy.
@@ -218,6 +229,8 @@ For a controlled comparison of a fixed approved model, task-aware routing and bo
 ## Upstream Inspiration And Attribution
 
 The budget/quota, fallback, caching, and observability additions were informed by the cost-aware gateway patterns documented by [BunsDev/omniroute](https://github.com/BunsDev/omniroute), reviewed 2026-09-19. This playbook keeps those ideas vendor-neutral and does not embed OmniRoute's provider pricing, quota tables, or marketing claims as durable facts.
+
+The shared-pool accounting principle was informed by the [FreeLLMAPI quota-pool documentation](https://github.com/tashfeenahmed/freellmapi/blob/7e99a20cf0f24843f43ab209af319c4b2e48fa98/docs/en/api/01-rest-api.md#free-tier-budget-api), reviewed 2026-12-03 (MIT). The conservative scope, eligibility and admission checks above are local recommendations; no upstream code or advertised aggregate token capacity is adopted.
 
 ## Practical Rule
 
