@@ -140,6 +140,21 @@ For either metric, a zero denominator makes the result **undefined**. Publish th
 
 The existing [measurement CSV](../templates/token-observability-measurement.csv) carries input/cache token fields. Record cache eligibility, provider counter interpretation, unknown coverage and receipt/deduplication rules in its `notes` field or a versioned side record rather than silently changing the CSV schema.
 
+### Separate Response Replays From Provider Prompt Caching
+
+A gateway that returns a stored completion may submit no new inference at all. This is a different mechanism from provider prefix caching, where a new inference still consumes output tokens and may bill reused input. A replayed response can contain the original model identifier and usage fields: those describe the historical generation, not necessarily a new upstream attempt.
+
+- Record logical requests, response-cache lookups (hit, miss or bypass), served replays and actual upstream attempts as distinct events. Link replay provenance to the original attempt using non-sensitive identifiers; do not count historical usage fields again as current provider consumption. If a replay cannot be distinguished from a new generation, mark upstream attribution unknown until reconciled.
+- Calculate response-cache lookup hit rate as observed hits divided by observed hits plus misses in the same declared window; report bypasses and unknowns separately. Do not mix that denominator with provider prompt-cache eligibility or include replays as upstream model attempts. A zero denominator is undefined.
+- Use matching observation windows and reset epochs for both counters. Per-entry totals can disappear on eviction or expiry, while retained entries can carry historical hits across restarts. Do not divide retained lifetime hits by current-process lookups. Persist both event counters consistently if a cross-restart rate is required; otherwise report separate epochs and coverage gaps.
+- Treat avoided tokens or requests as estimates against a declared counterfactual, not billed savings. Include actual lookup, storage, regeneration, verification and other charges in complete task cost. Respect current route approval, freshness, access and retention rules before replaying an answer.
+
+**Synthetic accounting example (not measured performance):** In one window, three logical requests yield one response-cache hit, one miss and one bypass. The latter two each submit one upstream attempt with 100 input and 20 output tokens; the replay contains historical usage of 100 input and 20 output tokens. The response-cache hit rate is 1 / 2 = 50%, and actual upstream usage is 200 input and 40 output tokens, not 300 and 60. If an independently valid equivalent generation would have used 100 input and 20 output tokens, those are estimated avoided tokens, not an additional billed event. After evicting the cached entry, the window still contains one hit; after a restart without complete counter persistence, a new observation epoch begins.
+
+Record replay classification, original-attempt reference, cache counter epoch and coverage in the existing measurement CSV's `notes` or linked side record. Keep actual provider token fields separate from estimated avoided usage; no schema change is needed.
+
+The distinction between process-window lookup counters and retained-entry statistics was informed by [FreeLLMAPI's response-cache implementation](https://github.com/tashfeenahmed/freellmapi/blob/4df5a26ecdaa7bd598f733a9cc8458f131b6ef33/server/src/services/cache.ts) (MIT; reviewed 2026-12-07). The accounting rules and synthetic example are original local guidance, not a reproduction of its implementation or a performance claim.
+
 ## Subscription And API Cost Are Different Views
 
 A coding assistant subscription, enterprise licence, bundled allowance, and pay-as-you-go API can represent the same model usage very differently.
