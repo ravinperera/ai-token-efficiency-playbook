@@ -133,6 +133,19 @@ A persistent index can be fast but wrong if it represents an old revision. Inclu
 
 Record the stale-state outcome explicitly. A workflow that saves tokens but silently reasons over old code is not an efficiency improvement.
 
+### Same-Commit Source View Test
+
+A matching commit ID alone does not prove freshness for an agent editing a repository. Declare whether the task targets committed source, the staged snapshot, or the current working tree; those views can disagree without a new commit.
+
+Use a disposable synthetic repository with a tracked function and one tracked caller. Build the index on the clean commit, then stage removal of the caller's invocation, restore that invocation only in the working tree, and add a new untracked caller within the approved source scope. Do not commit these changes. Independently enumerate call sites in each view, distinguishing the function definition from its callers.
+
+- Committed control: the original caller is present and the new file is absent.
+- Staged control: neither caller invokes the function.
+- Working-tree control: both callers invoke the function.
+- Query each declared view against the original index before refresh, then after an appropriate refresh or source fallback. A correct committed answer must not be reused as a staged or working-tree answer solely because HEAD matches. A missing relationship is not proof of absence when coverage is incomplete.
+
+Record the target view, commit, approved fixture digest or changed-file metadata, index coverage and freshness check in the existing [run manifest](../templates/benchmark-run-manifest.md), and link it from the measurement row's notes. Preserve existing path exclusions; never inspect excluded files merely to establish completeness. If the tool cannot represent the requested view, record that limitation and verify against approved authoritative source, or mark the task incomplete. Include refresh, fallback and verification costs in the workflow totals. This is a synthetic test protocol, not a measured graph-performance result.
+
 ## Correctness Scoring
 
 Define the expected answer before comparing modes. A simple score can include:
