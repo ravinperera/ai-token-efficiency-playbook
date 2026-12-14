@@ -94,6 +94,16 @@ Record when an arm benefits from:
 
 Do not charge a task the full historical cost of a mature shared dependency unless that is the decision being evaluated, but do not present warm-state reuse as a universal first-use saving either.
 
+## Active Effort And Bounded Follow-Up Cost
+
+Elapsed time and review-event counts are not measures of human effort. For each arm, record active operator/reviewer time spent on setup, implementation assistance, review, diagnosis, rework and verification, including unsuccessful work. Sum non-overlapping active intervals per participant, then sum across participants; simultaneous work by two people counts twice as person-time but only once toward elapsed wall-clock time. Keep unattended execution and waiting time separate; do not infer person-time from an agent's runtime or from a count of review comments. Use anonymous participant IDs and report missing effort measurements as unknown.
+
+To test maintainability rather than infer it from code size, optionally predeclare a bounded second task (for example, a required behaviour change or regression fix) with identical requirements, acceptance tests, time limits and available tools for both arms. Run it against each arm's verified initial result, with comparable fresh-session conditions and a documented operator assignment to limit familiarity bias. If the initial result fails, retain its cost and mark the follow-up blocked rather than replacing it with a successful sample.
+
+Report initial and follow-up costs, effort and verification separately; report their cumulative cost only for the declared two-task horizon and account for incomplete arms. Do not extrapolate this result into annual maintenance savings. Without a follow-up measurement, maintenance cost remains unknown, even when the initial change has fewer lines or dependencies.
+
+Use the existing measurement CSV's `notes` or a linked side record for phase identifiers, anonymous effort intervals, missing coverage and follow-up criteria; keep the CSV schema unchanged.
+
 ## Correctness And Safety Gate
 
 A run is not comparable as a successful implementation if it:
