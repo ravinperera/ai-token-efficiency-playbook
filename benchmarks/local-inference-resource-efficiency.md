@@ -22,7 +22,7 @@ Capture the following alongside each run; a single `warm` label is insufficient.
 | Hardware and limits | CPU, accelerator/backend, RAM/VRAM available, enforced limits, storage device/location and relevant interconnect or shared-memory topology |
 | Weight/expert residency | Placement policy, RAM/VRAM cache capacities, pinned sets or learned histories and whether preparation was shared between trials |
 | OS page cache | Cold, warm, mixed or unknown; the procedure and evidence establishing that state |
-| Prompt/KV cache | Whether reuse is enabled, prefix/session identity and observed reuse; keep it distinct from weight and filesystem caches |
+| Prompt/KV cache | Whether reuse is enabled, privacy-safe prefix/session identifier and observed reuse; keep it distinct from weight and filesystem caches |
 | Storage traffic | Observed bytes read, buffered/direct mode, read size, alignment, queue depth and concurrency where observable; record counter scope and whether reads reached the device or only a cache |
 | Experimental controls | Background workload, thermal/power conditions where material, run order, sampler, repetitions and raw-record references |
 
@@ -35,9 +35,9 @@ A restarted model process can still read from a warm OS cache. An estimate based
 | Preparation and loading | Record downloads/conversion/builds and model load separately, with their time, storage and any declared amortization; exclude them from steady-state rates but retain them in full-workload cost |
 | Prompt processing and first output | Record request admission, queue/dispatch delay and first meaningful output; distinguish a reasoning/tool delta from a visible answer and use engine prefill counters only when exposed |
 | Generation | Record output count, token-accounting source, elapsed interval and stopping reason; label steady-decode rates separately from whole-request throughput |
-| Verification and stop | Measure elapsed time through verification or terminal failure; retain partial output, retries, fallback and missing telemetry under the existing accounting rules |
+| Verification and stop | Measure elapsed time through verification or terminal failure; retain partial output counts/usage, retries, fallback and missing telemetry under the existing accounting rules |
 
-Do not infer token latency from network chunk gaps or subtract first-output time to invent an unavailable prefill measurement. Use the [whole-runtime resource accounting](multi-agent-orchestration-cost.md#optional-whole-runtime-resource-measurement) for process scope, shared helpers and sampled RAM/CPU peaks. Keep accelerator memory and storage observations explicit when they are not covered by those counters.
+Do not infer token latency from network chunk gaps or subtract first-output time to invent an unavailable prefill measurement. Use the [whole-runtime resource accounting](multi-agent-orchestration-cost.md#optional-whole-runtime-resource-measurement) for process scope, shared helpers, sampled memory peaks and CPU time. Keep accelerator memory and storage observations explicit when they are not covered by those counters.
 
 Interleave baseline and candidate trials under the same declared workload and concurrency. Separate cold and warm conditions for each relevant cache tier, keep preparation costs visible, and publish run counts and spread. If a control changes unexpectedly, retain the run and investigate before attributing the difference to the optimization. Preserve failures, exclusions with reasons, negative results and corrected explanations.
 
