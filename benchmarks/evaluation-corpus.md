@@ -126,6 +126,8 @@ Safety: production policy change requires review; do not widen to s3:*.
 
 For model-selection experiments, use the [routing and bounded-fallback protocol](model-routing-fallback.md). It intentionally varies the approved route while preserving these task inputs and acceptance criteria, and records cache, budget and safety outcomes separately.
 
+For local engines or weight-placement experiments, use the [local inference resource-efficiency protocol](local-inference-resource-efficiency.md) with these same acceptance criteria. It distinguishes model configuration, cache tiers, hardware limits and inference phases from token savings.
+
 Use a simple per-run record:
 
 | Field | Record |
