@@ -52,6 +52,19 @@ These invented values illustrate arithmetic only; they are not benchmark results
 
 A accounts for 10% of attempts, 90% of input tokens and 10% of output tokens; B accounts for 90%, 10% and 90%, respectively. The family roll-up covers both paths once. None of these figures identifies the cheaper, safer or more accurate route without billing, task and verification evidence.
 
+### Reconcile Interrupted Streaming Usage
+
+A streamed request can end before the provider emits final usage, and a retry or resumed connection may repeat usage observations. Visible output length is not necessarily billed output (for example, hidden reasoning or generation after client disconnect). An interrupted stream is not evidence of zero usage.
+
+- For each upstream attempt, distinguish incremental usage events from cumulative snapshots using the provider's documented semantics. Deduplicate incremental events by stable receipt/event identity; for cumulative counts, retain the latest valid snapshot in provider sequence order rather than summing snapshots. If ordering or semantics cannot be established, mark the affected counts unknown.
+- Record whether usage is final, partial, estimated or unavailable independently of task outcome. Wait for terminal usage when supported within the run deadline; if it does not arrive, keep the known subtotal and missing coverage explicit. Do not treat a client-side estimate as a provider receipt or assume cancellation stopped billing.
+- When a later authoritative usage receipt arrives, reconcile it to the original attempt and billing window: replace the provisional count for the same scope rather than adding both. Retain reconciliation provenance and count a separately submitted retry as its own attempt. A resumed stream that merely retrieves the same generation is not another inference; if its identity is uncertain, disclose the ambiguity instead of guessing.
+- Use the existing CSV's `notes` or linked side record for attempt identity, receipt semantics, observation cutoff, coverage and reconciliation status. Report revised cohort totals with their revision/cutoff; do not silently mix partial and final totals or change the CSV schema.
+
+**Synthetic example (not measured performance):** An interrupted attempt emits cumulative output snapshots of 20 and 35 tokens; the second snapshot is delivered twice. Its known subtotal is 35, not 90. A separate retry reports 10 final output tokens, so the cohort's provisional known subtotal is 45. A later authoritative receipt gives the first attempt 50 output tokens; the reconciled total is 60, not 95. These are fictional comparable counts, not a claim about any provider's billing.
+
+The distinction between stream termination and complete provider usage was informed by the [OpenTelemetry GenAI span model](https://github.com/open-telemetry/semantic-conventions-genai/blob/45c88dc04630157f2a94ddcc648c7df709ab68cd/model/gen-ai/spans.yaml) (Apache-2.0; development-stage guidance reviewed 2026-12-16). The reconciliation rules and example are original local accounting guidance, not a conformance claim.
+
 ## Attribute Cost To Outcomes
 
 Raw token totals are useful but incomplete. Prefer outcome-oriented measures such as:
