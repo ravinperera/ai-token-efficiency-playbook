@@ -77,7 +77,17 @@ Record:
 
 ### Optional Arm C: built-in capabilities only
 
-Run the task without the external catalogue. This can help show whether either resource-loading method added value, but it is not required for the primary comparison.
+Run the task without the external catalogue. This is optional for the primary A/B loading-cost comparison, but required when claiming that an external skill adds value over the built-in capabilities.
+
+#### Distinguish skill value from loading efficiency
+
+- Keep the same built-in tools, task evidence, permissions, model settings and acceptance rubric in A, B and C. If a skill also introduces a new executable capability, report that as a combined intervention, not the effect of its instructions alone.
+- Before collecting results, freeze a mix of easy positive controls, unfamiliar specialist fixtures with independently checkable answers, and tasks where no external skill is needed (including known-clean fixtures for review tasks). Use fictional or authorized inputs; do not select harder tasks retrospectively to rescue a claim.
+- Score task quality and safety against the same ground truth across all arms. Record false alarms and missed findings separately for review tasks. For C, resource choice is not applicable; for B, choosing no skill is correct when no external skill is needed. Record this in the existing run notes.
+- Report outcomes and complete costs (including failed discovery, loading and retries) by task stratum and arm. If the baseline already achieves the maximum rubric score, disclose the ceiling effect: the comparison may establish overhead on those fixtures but cannot establish a quality improvement on more difficult tasks. A lower-cost B than A does not establish that B is preferable to C.
+- Keep the original measurement CSV columns; identify the arm, fixture stratum and any unavailable metrics in the run manifest and notes. Do not treat missing measurements as zero.
+
+Design reference: [Claude-BugHunter's skills-on/off evaluation](https://github.com/elementalsouls/Claude-BugHunter/blob/884d37270e5e5ed46deaa917921a3ce2db2d0d4c/eval/BASELINE.md) explicitly discusses a ceiling effect on familiar tasks (reviewed 2026-12-17; [MIT licence](https://github.com/elementalsouls/Claude-BugHunter/blob/884d37270e5e5ed46deaa917921a3ce2db2d0d4c/LICENSE)). The controls above are local recommendations; no upstream benchmark numbers, implementation or verified performance claim are adopted.
 
 ### Optional Arm D: cache-aware selected tool set
 
