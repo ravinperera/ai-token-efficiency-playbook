@@ -52,6 +52,18 @@ These invented values illustrate arithmetic only; they are not benchmark results
 
 A accounts for 10% of attempts, 90% of input tokens and 10% of output tokens; B accounts for 90%, 10% and 90%, respectively. The family roll-up covers both paths once. None of these figures identifies the cheaper, safer or more accurate route without billing, task and verification evidence.
 
+### Separate Complete Usage Accounting From Sampled Traces
+
+Use provider usage receipts or an independently collected, unsampled inference-usage stream for estate-level totals. Validate its coverage and reconcile to billing; metrics outside the trace sampler can still lose records. Select one authoritative accounting layer per attempt or disjoint cohort. Do not add agent, client and gateway roll-ups of the same inference, or add cache and reasoning subsets to inclusive token totals.
+
+- Use traces for diagnosis and attribution. Record the sampling policy, eligible population, time window and observed coverage. Outcome-dependent sampling (for example, retaining errors or slow requests) can bias cost, retry and cache estimates. Do not scale sampled usage by the inverse of an overall retention fraction unless the sampling design and inclusion probabilities justify that estimator; label any such estimate and its uncertainty.
+- For cumulative usage counters, compute window deltas per distinct series with known start/reset epochs before aggregating. Do not sum successive snapshots or assume a missing interval is zero; handle resets with documented counter semantics and disclose gaps that cannot be reconciled. For distributions, use compatible per-operation histograms for percentiles rather than adding percentiles across routes or modalities. A histogram sum is a usage total only if its instrument semantics and complete, nonduplicated coverage establish that basis.
+- If aggregate receipts cover the estate but task traces are sampled, keep the unallocated usage visible. Do not distribute the missing balance over sampled projects or tasks without a declared allocation method. Record accounting source, sampling policy, counter temporality and coverage in the existing CSV's `notes` or linked side record; no schema change is required.
+
+**Synthetic example (not measured performance):** Nine successful attempts consume 100 input tokens each and one failed attempt consumes 1,100. Total usage is 2,000 tokens. A sampler retains one successful attempt and the failure: observed usage is 1,200 tokens. Scaling by the overall 20% retention fraction would estimate 6,000 tokens, not 2,000; the observed failure share is 50%, not the population's 10%. Keep the trace subset separate from the complete accounting source.
+
+This distinction is informed by [OpenTelemetry GenAI aggregation guidance](https://github.com/open-telemetry/semantic-conventions-genai/blob/2c35770e684f65ff2eb5f84328e7360cd824d8d3/docs/README.md#how-to-aggregate-token-usage) (Apache-2.0; development-stage guidance reviewed 2026-12-21). The sampling example and reconciliation recommendations are original local guidance, not a conformance or performance claim.
+
 ### Reconcile Interrupted Streaming Usage
 
 A streamed request can end before the provider emits final usage, and a retry or resumed connection may repeat usage observations. Visible output length is not necessarily billed output (for example, hidden reasoning or generation after client disconnect). An interrupted stream is not evidence of zero usage.
