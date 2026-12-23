@@ -117,6 +117,19 @@ A safe fallback should:
 
 Fallbacks are not a reason to retry indefinitely. Count fallback attempts as part of the task's retry and cost budget.
 
+### Scoped Cooldowns And Retry Deadlines
+
+Do not treat every rate-limit response as a provider-wide outage or a fresh opportunity to try another credential.
+
+- Classify transient throttling, exhausted period quota, and non-retryable failures using documented provider signals. Track the affected connection, model, shared quota pool or service scope; a status code alone does not identify that scope.
+- Keep cooldown/reset state across tasks and workers sharing the affected limit. Do not reset it on a new task or alias change; independently eligible routes may remain available. If scope is unknown, avoid speculative dispatches against possibly shared capacity.
+- Respect valid upstream wait/reset hints (including both forms of HTTP `Retry-After`); use bounded backoff with jitter for transient failures without usable hints. Do not shorten a provider wait to fit the task deadline. Stop or choose a separately eligible approved route when waiting plus required execution/verification cannot fit the remaining deadline.
+- Bound recovery probes across concurrent workers; an elapsed cooldown is permission to reconsider eligibility, not proof of recovery. Do not repeatedly probe known exhausted quota before its confirmed reset or replenishment. Count actual probes, hidden client retries and waiting in the applicable attempt, cost and time budgets.
+
+Synthetic acceptance scenario (protocol, not a live test): two aliases share a pool blocked for 60 seconds, with 20 seconds left in the task deadline. Neither alias may dispatch again within that task; a separately approved independent route may proceed only if its capability, budget and remaining time permit. Repeat with an explicitly connection-scoped limit and a distinct eligible connection to check that the router does not unnecessarily disable the whole provider. Record the scope evidence, next eligible time, skipped candidates, actual dispatches and queue/backoff duration.
+
+Design references: [OmniRoute issue #1767](https://github.com/diegosouzapw/OmniRoute/issues/1767) illustrates the reported repeated-exhaustion retry pattern; [RFC 6585 section 4](https://datatracker.ietf.org/doc/html/rfc6585#section-4) and [RFC 9110 section 10.2.3](https://datatracker.ietf.org/doc/html/rfc9110#section-10.2.3) describe HTTP rate limiting and retry hints. These are local policy recommendations, not a claim about current upstream behaviour or measured savings.
+
 ## Cache Affinity
 
 For repeated work with stable instructions or large shared prefixes, routing back to a model/provider path that can reuse valid prompt-cache state may reduce latency or cost. Treat cache affinity as an optimisation signal, not a correctness rule.
