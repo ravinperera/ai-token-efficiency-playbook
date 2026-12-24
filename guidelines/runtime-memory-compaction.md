@@ -80,7 +80,19 @@ Compaction changes the source of truth for the next turn, so make the replacemen
 5. Only then rotate, trim, or replace the older active context.
 6. If replacement fails, retain or restore the previous state and surface the failure rather than continuing with partial memory.
 
-Avoid concurrent mutations to the same session while a destructive clear-and-rewrite compaction is in progress unless the runtime explicitly provides transactional semantics.
+### Reject Stale Compaction Candidates
+
+A checkpoint can be durable and readable but still be stale by the time it replaces active context. An asynchronous summary may miss a user correction, approval withdrawal, or tool completion that arrived after capture.
+
+- Bind the candidate to its captured session generation and exact compacted range. Preserve all newer events, including the recent verbatim tail, in their original order.
+- Publish only with an atomic generation check (compare-and-swap or equivalent transaction), or serialize capture through publication under an exclusive session-writer policy. A separate read immediately before an unconditional write is not sufficient.
+- If the generation changed, reject the stale candidate without restoring an older state over newer events. Rebuild from the latest authorized state or stop safely if the retry budget or context headroom is exhausted.
+- Recheck current access and approvals before any resumed action; do not automatically replay a tool call whose completion status is uncertain.
+- Record conflicts, discarded summarization work, rebuild cost and safe stops as part of the full compaction cost.
+
+**Synthetic verification protocol:** Capture generation 7, then append a user correction and a tool completion to advance the session to generation 9 before publishing the candidate. Expect the generation-7 publication to be rejected and both newer events retained. Rebuild against generation 9 and verify that an unchanged generation permits publication with the recent events preserved. Also simulate a second writer between validation and publication. These are proposed adopter tests, not measured runtime results.
+
+The conditional-publication principle is analogous to the lost-update prevention described in [RFC 9110, section 13.1.1](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1); the local recommendations do not require HTTP or any particular storage implementation.
 
 ## Recovery And Staleness
 
